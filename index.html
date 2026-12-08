@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wichtel Snorre backt</title>
+<style>
+/* VOICE: freundlich, ruhig, sachlich – für Klasse 2
+   IDEA: eine gezeichnete Bilderbuch-Backstube im Advent, die auf jede Entscheidung reagiert
+   PICTURE: Seitenansicht: Fenster mit Schnee, Lichterkette, Regal mit Wecker, Snorre am Tisch, Ofen
+   COLOUR and TYPE: Tannengrün, Weihnachtsrot, Goldgelb, Creme; Systemschriften (offline)
+   LAYOUT: Szene oben, Fragefeld darunter, große Tipp-Flächen */
+:root{color-scheme:light;--green:#1e4d36;--green2:#2f6b4c;--red:#b3261e;--gold:#e8a923;--cream:#fff8ec;--ink:#2a1f1a;--ok:#2e7d4f;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--green) radial-gradient(circle at 20% 0,#2b6a4a,transparent 60%);color:var(--ink);font:18px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;min-height:100vh}
+#app{max-width:980px;margin:0 auto;padding:10px 12px 24px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;color:var(--cream);padding:4px 4px 10px}
+header h1{font-size:clamp(20px,3.2vw,28px);margin:0;line-height:1.1}
+.hright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#tray{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:15px}
+.slot{width:28px;height:28px;border-radius:50%;border:2px dashed #ffffff66}
+.slot.ok{border:0;background:radial-gradient(circle at 35% 35%,#f6c879,#d98f3a);box-shadow:inset -3px -3px 0 #b97a35}
+.slot.lost{border:0;background:#3a2a24}
+.tbtn{font:inherit;font-size:15px;font-weight:600;color:var(--cream);background:#ffffff1f;border:2px solid #ffffff55;border-radius:20px;padding:6px 12px;min-height:40px;cursor:pointer}
+.tbtn[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+/* Szene */
+.scene{position:relative;aspect-ratio:800/360;border-radius:16px 16px 0 0;overflow:hidden;background:#f6e7cf}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;pointer-events:none}
+.flake{animation:fall 6s linear infinite}
+.bulb{animation:twinkle 2.4s ease-in-out infinite}
+.bob{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+#snorre,#clock,.jar,#trayOut{transform-box:fill-box;transform-origin:center}
+.eyes{animation:blinkEye 4.5s infinite;transform-box:fill-box;transform-origin:center}
+.m-o{display:none}
+.worried .m-o{display:inline}.worried .m-smile{display:none}
+#snorre.buzz{animation:wiggle .1s infinite}
+#clock.ringing{animation:wiggle .15s infinite}
+.clockglow{opacity:0}
+#clock.blinking .clockglow{animation:flashO .5s infinite}
+#led{fill:#bbb}
+.alarm #led{fill:#ff3b2f;animation:blink .4s infinite}
+.lamp{fill:#6b6f72}
+#lampGlow{opacity:0}
+.hot .lamp{fill:#ff3b2f}.hot #lampGlow{opacity:.45}
+.lampblink #lampGlow{animation:flashO .45s infinite}
+.ck{fill:#e3a95a;stroke:#b97a35;stroke-width:1.5;transition:fill 1s,stroke 1s}
+.chip{fill:#6b3b1e;transition:fill 1s}
+.tray.burnt .ck{fill:#2e221c;stroke:#140d0a}.tray.burnt .chip{fill:#000}
+.tray.spoiled .ck{fill:#b8b28f;stroke:#8f8a6b}
+.tray.gold .ck{fill:#f2b65f}
+.out #trayIn{opacity:0}
+#trayOut{opacity:0;transition:opacity .5s,transform .7s cubic-bezier(.5,0,1,.6)}
+#trayOut.on{opacity:1}
+#trayOut.dropped{transform:translate(20px,190px) rotate(40deg)}
+.tapring{opacity:0}
+.tapme .tapring{animation:flashO .9s infinite}
+.jar.dots .dotsg{display:inline}.dotsg{display:none}
+.jar.dots{animation:pop .35s 4 alternate}
+/* Overlays */
+.sfx{white-space:nowrap;font-weight:800;font-size:clamp(12px,2vw,18px);color:var(--red);background:#fff;border:3px solid var(--red);border-radius:10px;padding:1px 8px;opacity:0;transform:scale(.6);transition:.2s}
+.sfx.on{opacity:1;transform:none;animation:pop .45s infinite alternate}
+#sfxDet{left:52%;top:2%}#sfxClock{left:57%;top:4%}
+#speech{left:44%;top:41%;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:5px 11px;font-size:clamp(12px,1.9vw,17px);font-weight:600;width:max-content;max-width:min(270px,40vw);opacity:0;transform:translateY(6px);transition:.25s;z-index:3}
+#speech.on{opacity:1;transform:none}
+#speech::after{content:"";position:absolute;left:-9px;top:12px;border:8px solid transparent;border-right-color:var(--ink);border-left:0}
+#badge{left:21%;top:34%;font-size:clamp(18px,3vw,30px);opacity:0;transition:.3s}
+#badge.on{opacity:1}
+#badge span{position:relative;display:inline-block;background:#fff;border-radius:50%;padding:2px 5px;box-shadow:0 2px 6px #0003}
+#badge span::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:4px;background:var(--red);transform:rotate(-40deg);border-radius:2px}
+#tool{left:24%;top:52%;font-size:clamp(22px,4vw,40px);opacity:0;transform:scale(.3);transition:.35s}
+#tool.on{opacity:1;transform:none}
+#smoke{left:80%;top:30%;width:8%;height:2%}
+#smoke i{position:absolute;bottom:0;width:clamp(16px,3.8vw,34px);height:clamp(16px,3.8vw,34px);border-radius:50%;background:#8b8b8b;opacity:0}
+#smoke i:nth-child(1){left:0}#smoke i:nth-child(2){left:40%;animation-delay:.6s!important}#smoke i:nth-child(3){left:80%;animation-delay:1.2s!important}#smoke i:nth-child(4){left:20%;animation-delay:1.8s!important}
+#smoke.smoking i{animation:rise 2.4s infinite}
+#smoke.burnt i{background:#3b3b3b;animation:rise 1.4s infinite}
+#smoke.hot i{background:#ff9a4d66;animation:rise 1.8s infinite}
+#pointer{left:80%;top:52%;font-size:clamp(30px,6vw,56px);opacity:0;transition:opacity .3s}
+#pointer.on{opacity:1;animation:tap 1s infinite}
+#sparkle{left:82%;top:22%}
+#sparkle b{position:absolute;color:var(--gold);font-size:clamp(14px,2.6vw,26px);animation:burst 1s ease-out forwards}
+#ovenBtn{position:absolute;left:69%;top:20%;width:27%;height:80%;background:transparent;border:0;border-radius:16px;cursor:pointer;display:none}
+#ovenBtn.on{display:block}
+#ovenBtn:focus-visible{outline:5px solid var(--gold)}
+/* Fragefeld */
+.panel{background:var(--cream);border-radius:0 0 16px 16px;padding:clamp(14px,2.5vw,24px)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.label{display:inline-block;background:var(--red);color:#fff;font-size:14px;font-weight:700;border-radius:20px;padding:2px 12px}
+.read{font:inherit;font-size:15px;font-weight:700;border:2px solid var(--green2);color:var(--green);background:#fff;border-radius:20px;padding:4px 14px;min-height:40px;cursor:pointer}
+#narr{margin:8px 0 10px}
+#question{font-size:clamp(19px,2.4vw,23px);font-weight:700;margin:6px 0 10px;line-height:1.25}
+.step{font-size:14px;color:#6b5a4e;font-weight:600}
+#options{display:grid;gap:10px}
+.opt{font:inherit;text-align:left;min-height:56px;padding:10px 16px;border-radius:12px;border:3px solid #d9c6a8;background:#fff;color:var(--ink);cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--green2);background:#f1f8f3}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt:focus-visible,.btn:focus-visible{outline:4px solid var(--gold);outline-offset:2px}.zone:focus{outline:none}.zone:focus-visible{stroke:var(--gold);stroke-width:3;opacity:1}
+.opt.right{border-color:var(--ok);background:#e3f3e8}
+.opt.wrong{border-color:var(--bad);background:#fbe6e4;text-decoration:line-through;text-decoration-color:#b3261e88;animation:shake .35s}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.right):not(.wrong){opacity:.55}
+/* Körperteil antippen */
+#organUI{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.portrait{background:radial-gradient(circle,#fff,#f3e3c8);border-radius:18px;border:3px solid #d9c6a8}
+.portrait svg{display:block;width:100%;height:auto}
+.zone{fill:#ffffff01;stroke:#b3261e;stroke-width:1.3;stroke-dasharray:3 3;cursor:pointer;opacity:.55}
+.zone.right{fill:#2e7d4f44;stroke:#2e7d4f;stroke-dasharray:none;opacity:1;stroke-width:2.5}
+.zone.wrong{fill:#b3261e33;stroke:#b3261e;stroke-dasharray:none;opacity:1;stroke-width:2.5}
+.zlabel{font:700 11px system-ui,sans-serif;fill:#1e4d36;paint-order:stroke;stroke:#fff;stroke-width:3}
+#senses{display:grid;gap:8px}
+#senses .opt{text-align:center;font-weight:700;min-height:50px;padding:8px}
+.hint{font-size:15px;color:#6b5a4e}
+#feedback{margin-top:12px;padding:10px 14px;border-radius:12px;display:none}
+#feedback.ok{display:block;background:#e3f3e8;border-left:6px solid var(--ok)}
+#feedback.bad{display:block;background:#fbe6e4;border-left:6px solid var(--bad)}
+#feedback.act{display:block;background:#fff4d6;border-left:6px solid var(--gold);font-weight:700}
+.btn{font:inherit;font-weight:700;font-size:20px;min-height:52px;padding:10px 26px;border-radius:14px;border:0;background:var(--red);color:#fff;cursor:pointer;margin-top:14px;box-shadow:0 4px 0 #7d1a14}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7d1a14}
+.hidden{display:none!important}
+/* Start/Ende */
+#overlay{position:fixed;inset:0;background:#1e4d36f0;display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
+.card{background:var(--cream);border-radius:20px;max-width:660px;width:100%;padding:clamp(20px,4vw,34px);text-align:center;box-shadow:0 10px 30px #0005}
+.card h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:.2em 0 .4em;color:var(--green)}
+.card h3{font-size:20px;margin:16px 0 4px;text-align:left;color:var(--green)}
+.card ul{text-align:left;padding-left:1.2em;margin:4px 0}
+.card li{margin:5px 0}
+.hero{width:min(240px,60vw);height:auto;display:block;margin:0 auto}
+.market{width:100%;height:auto;display:block;margin:0 auto 4px}
+@keyframes rise{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:.85}100%{transform:translateY(-280%) scale(1.8);opacity:0}}
+@keyframes fall{from{transform:translateY(-120px)}to{transform:translateY(120px)}}
+@keyframes twinkle{50%{opacity:.45}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes blinkEye{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes blink{50%{opacity:.2}}
+@keyframes flashO{0%,100%{opacity:0}50%{opacity:.85}}
+@keyframes pop{to{transform:scale(1.12)}}
+@keyframes wiggle{0%{transform:rotate(-7deg)}100%{transform:rotate(7deg)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes tap{50%{transform:translateY(12px)}}
+@keyframes burst{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--x),var(--y)) scale(1.2);opacity:0}}
+@media (max-width:620px){#organUI{grid-template-columns:1fr}.portrait{max-width:340px;margin:0 auto;width:100%}#senses{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:2.5s!important;transition:none!important}.flake,.bob{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Wichtel Snorre in der Weihnachtsbäckerei</h1>
+    <div class="hright">
+      <div id="tray" aria-label="Gerettete Bleche"></div>
+      <button class="tbtn" id="soundBtn" aria-pressed="false">🔇 Ton aus</button>
+    </div>
+  </header>
+
+  <section class="scene" aria-hidden="true">
+    <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <pattern id="wp" width="64" height="64" patternUnits="userSpaceOnUse"><rect width="64" height="64" fill="#f6e7cf"/><path d="M32 22l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#eedab8"/></pattern>
+        <pattern id="wood" width="90" height="22" patternUnits="userSpaceOnUse"><rect width="90" height="22" fill="#a8703f"/><path d="M0 21.5h90M45 0v22" stroke="#8d5c33"/></pattern>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffd98a"/><stop offset=".7" stop-color="#ec8a2a"/><stop offset="1" stop-color="#9a3e12"/></radialGradient>
+        <linearGradient id="steel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#dfe3e6"/><stop offset="1" stop-color="#a3aab0"/></linearGradient>
+        <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1b2d55"/><stop offset="1" stop-color="#4b6aa0"/></linearGradient>
+        <clipPath id="wclip"><rect x="48" y="78" width="134" height="104"/></clipPath>
+        <g id="ck"><circle r="11" class="ck"/><circle cx="-4" cy="-3" r="1.8" class="chip"/><circle cx="4" cy="2" r="1.8" class="chip"/><circle cx="-1" cy="5" r="1.5" class="chip"/></g>
+        <g id="star"><path d="M0-13L3.8-4H13L5.6 2 8 11.5 0 6-8 11.5-5.6 2-13-4H-3.8Z" class="ck"/></g>
+      </defs>
+      <rect width="800" height="275" fill="url(#wp)"/>
+      <rect y="268" width="800" height="8" fill="#c98f5a"/>
+      <rect y="276" width="800" height="84" fill="url(#wood)"/>
+      <!-- Fenster mit Schnee -->
+      <rect x="40" y="70" width="150" height="120" rx="6" fill="#fff"/>
+      <rect x="48" y="78" width="134" height="104" fill="url(#sky)"/>
+      <g clip-path="url(#wclip)">
+        <path d="M48 170Q90 150 130 166T182 160V182H48Z" fill="#fff"/>
+        <path d="M150 168l12-30 12 30z" fill="#2f6b4c"/>
+        <g id="flakes"></g>
+      </g>
+      <path d="M115 78v104M48 130h134" stroke="#fff" stroke-width="6"/>
+      <rect x="34" y="186" width="162" height="10" rx="3" fill="#fff"/>
+      <!-- Lichterkette -->
+      <g id="garland"></g>
+      <!-- Rauchmelder -->
+      <g id="det"><rect x="360" y="0" width="40" height="8" fill="#fff"/><ellipse cx="380" cy="11" rx="26" ry="8" fill="#fff" stroke="#d8d2c8"/><circle id="led" cx="380" cy="12" r="3"/></g>
+      <!-- Regal -->
+      <rect x="415" y="122" width="130" height="10" rx="3" fill="#8a5a34"/>
+      <path d="M430 132l10 14M530 132l-10 14" stroke="#8a5a34" stroke-width="5"/>
+      <g transform="translate(424,84)"><path d="M0 38V14L18 0 36 14V38Z" fill="#c98a4b"/><path d="M-3 16L18-2 39 16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="13" y="22" width="10" height="16" fill="#7a4a24"/><circle cx="7" cy="24" r="2.5" fill="#c62f26"/><circle cx="29" cy="24" r="2.5" fill="#2f7a4f"/></g>
+      <g transform="translate(508,96)"><g id="clock">
+        <circle r="30" class="clockglow" fill="#ffe066"/>
+        <path d="M-15 20l-6 8M15 20l6 8" stroke="#7d1a14" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="-15" cy="-20" r="8" fill="#c62f26"/><circle cx="15" cy="-20" r="8" fill="#c62f26"/>
+        <circle r="22" fill="#c62f26"/><circle r="17" fill="#fff"/>
+        <path d="M0 0V-11M0 0H8" stroke="#2a1f1a" stroke-width="3" stroke-linecap="round"/>
+      </g></g>
+      <!-- Snorre -->
+      <g transform="translate(200,78) scale(.76)"><g class="bob"><g id="snorre"></g></g></g>
+      <!-- Tisch -->
+      <rect x="165" y="243" width="290" height="14" rx="4" fill="#b77a47"/>
+      <rect x="175" y="257" width="270" height="103" fill="#9c6639"/>
+      <path d="M175 257h270" stroke="#7d4f2c" stroke-width="3"/>
+      <rect x="250" y="238" width="110" height="8" rx="2" fill="#c62f26"/>
+      <path d="M250 242h110" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/>
+      <g id="props"></g>
+      <!-- Ofen -->
+      <g id="oven">
+        <rect x="552" y="100" width="216" height="262" rx="16" fill="none" stroke="#e8a923" stroke-width="7" class="tapring"/>
+        <rect x="560" y="108" width="200" height="252" rx="12" fill="url(#steel)"/>
+        <rect x="560" y="108" width="200" height="16" rx="8" fill="#c7ccd0"/>
+        <circle cx="597" cy="142" r="10" fill="#3d4449"/><circle cx="723" cy="142" r="10" fill="#3d4449"/>
+        <circle id="lampGlow" cx="660" cy="142" r="16" fill="#ff3b2f"/><circle class="lamp" cx="660" cy="142" r="7"/>
+        <rect x="598" y="160" width="124" height="7" rx="3" fill="#6b7176"/>
+        <rect x="585" y="172" width="150" height="150" rx="10" fill="#3d4449"/>
+        <rect x="593" y="180" width="134" height="134" rx="6" fill="url(#glow)"/>
+        <g id="trayIn" class="tray"><rect x="603" y="268" width="114" height="8" rx="2" fill="#555"/>
+          <use href="#ck" x="620" y="256"/><use href="#star" x="647" y="256"/><use href="#ck" x="674" y="256"/><use href="#star" x="700" y="256"/></g>
+      </g>
+      <g id="trayOut" class="tray"><rect x="588" y="100" width="144" height="8" rx="2" fill="#6b6b6b"/>
+        <use href="#ck" x="607" y="89"/><use href="#star" x="637" y="89"/><use href="#ck" x="667" y="89"/><use href="#star" x="697" y="89"/></g>
+    </svg>
+    <div class="ov sfx" id="sfxDet">PIEP! PIEP!</div>
+    <div class="ov sfx" id="sfxClock">RIIING!</div>
+    <div class="ov" id="speech"></div>
+    <div class="ov" id="badge"></div>
+    <div class="ov" id="tool"></div>
+    <div class="ov" id="smoke"><i></i><i></i><i></i><i></i></div>
+    <div class="ov" id="pointer">👆</div>
+    <div class="ov" id="sparkle"></div>
+    <button id="ovenBtn" aria-label="Plätzchen retten"></button>
+  </section>
+
+  <section class="panel">
+    <div class="top"><span class="label" id="label"></span><button class="read hidden" id="readBtn">🔈 Vorlesen</button></div>
+    <p id="narr"></p>
+    <div id="qwrap" class="hidden">
+      <div class="step" id="step"></div>
+      <div id="question"></div>
+      <div id="organUI" class="hidden">
+        <div class="portrait" id="portrait"></div>
+        <div><p class="hint" id="organHint">Tippe bei Snorre auf das Körperteil.</p><div id="senses"></div></div>
+      </div>
+      <div id="options"></div>
+      <div id="feedback" role="status"></div>
+      <button class="btn hidden" id="next">Weiter →</button>
+    </div>
+  </section>
+</div>
+
+<div id="overlay">
+  <div class="card" id="card">
+    <svg class="hero" id="hero" viewBox="0 0 200 260"></svg>
+    <h2>Wichtel Snorre in der Weihnachtsbäckerei</h2>
+    <p>Snorre backt Plätzchen für den Weihnachtsmarkt.<br><b>Stell dir vor:</b> In jeder Runde funktioniert einer von Snorres Sinnen gerade nicht.</p>
+    <p>Schau genau hin, was in der Backstube passiert.<br>Beantworte die Fragen und rette die Plätzchen!</p>
+    <button class="btn" id="startBtn">Los geht's!</button>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- Snorre (eigene Figur, als SVG gezeichnet) ---------- */
+const SNORRE = `
+<ellipse cx="100" cy="252" rx="58" ry="7" fill="#0002"/>
+<ellipse cx="78" cy="246" rx="18" ry="9" fill="#5a3a24"/><ellipse cx="122" cy="246" rx="18" ry="9" fill="#5a3a24"/>
+<path d="M68 158Q100 150 132 158L150 242Q100 252 50 242Z" fill="#2f7a4f"/>
+<rect x="58" y="204" width="84" height="10" fill="#5a3a24"/><rect x="93" y="202" width="14" height="14" rx="2" fill="#e8a923"/>
+<path d="M72 168Q50 184 42 200M128 168Q150 184 158 200" stroke="#2f7a4f" stroke-width="17" stroke-linecap="round" fill="none"/>
+<circle cx="40" cy="204" r="11" fill="#f3c9a5"/><circle cx="160" cy="204" r="11" fill="#f3c9a5"/>
+<path d="M56 108L20 90 54 132Z" fill="#eab48f"/><path d="M144 108L180 90 146 132Z" fill="#eab48f"/>
+<ellipse cx="100" cy="118" rx="48" ry="46" fill="#f3c9a5"/>
+<circle cx="70" cy="130" r="7" fill="#f29c9c" opacity=".55"/><circle cx="130" cy="130" r="7" fill="#f29c9c" opacity=".55"/>
+<path d="M54 124Q56 186 100 196Q144 186 146 124Q134 152 100 154Q66 152 54 124Z" fill="#f4f1ea"/>
+<path d="M50 96Q66 30 128 10Q116 46 150 96Z" fill="#c62f26"/>
+<rect x="46" y="88" width="108" height="16" rx="8" fill="#f4f1ea"/><circle cx="128" cy="12" r="10" fill="#f4f1ea"/>
+<g class="eyes"><ellipse cx="82" cy="114" rx="6" ry="7" fill="#2a1f1a"/><ellipse cx="118" cy="114" rx="6" ry="7" fill="#2a1f1a"/><circle cx="84" cy="111" r="2" fill="#fff"/><circle cx="120" cy="111" r="2" fill="#fff"/></g>
+<path d="M74 103Q82 99 90 103M110 103Q118 99 126 103" stroke="#8a6a50" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<circle cx="100" cy="127" r="9" fill="#e7877a"/>
+<g class="m-smile"><path d="M88 139Q100 153 112 139Q100 145 88 139Z" fill="#8a2c2c"/><ellipse cx="100" cy="145" rx="5" ry="2.6" fill="#f08a96"/></g>
+<ellipse class="m-o" cx="100" cy="143" rx="6" ry="7" fill="#8a2c2c"/>`;
+
+/* ---------- Körperteile und Sinne ---------- */
+const ORG = {
+  eyes:{name:"Augen", dat:"den Augen", pl:true, sense:"Sehen", verb:"sieht man", icon:"👁️"},
+  ears:{name:"Ohren", dat:"den Ohren", pl:true, sense:"Hören", verb:"hört man", icon:"👂"},
+  nose:{name:"Nase", dat:"der Nase", pl:false, sense:"Riechen", verb:"riecht man", icon:"👃"},
+  mouth:{name:"Zunge", dat:"der Zunge", pl:false, sense:"Schmecken", verb:"schmeckt man", icon:"👅"},
+  hand:{name:"Haut", dat:"der Haut", pl:false, sense:"Fühlen (Tasten)", verb:"fühlt man", icon:"✋"}
+};
+const ZONES = [
+  ["ears",32,104,15],["ears",168,104,15],["hand",40,204,17],["hand",160,204,17],
+  ["eyes",82,113,12],["eyes",118,113,12],["nose",100,127,10],["mouth",100,145,9]
+];
+
+/* ---------- Inhalte (Vorschläge – fachlich zu prüfen) ---------- */
+const STV = " <b>Stell dir vor:</b> Einer von Snorres Sinnen funktioniert gerade nicht. Schau genau hin!";
+const OVEN_ACT = "Jetzt du: Tippe auf den Ofen und hol die Plätzchen heraus!";
+const JARS = '<g class="jar" id="jarA"><rect x="372" y="207" width="30" height="36" rx="5" fill="#fff" stroke="#cbbfae" stroke-width="2"/><rect x="369" y="201" width="36" height="8" rx="3" fill="#c62f26"/><g class="dotsg" fill="#2a1f1a"><circle cx="382" cy="220" r="2.2"/><circle cx="392" cy="220" r="2.2"/><circle cx="382" cy="229" r="2.2"/><circle cx="392" cy="229" r="2.2"/></g></g>' +
+             '<g class="jar"><rect x="414" y="207" width="30" height="36" rx="5" fill="#fff" stroke="#cbbfae" stroke-width="2"/><rect x="411" y="201" width="36" height="8" rx="3" fill="#c62f26"/></g>';
+const BOWL = '<path d="M372 222h64q-4 22-32 22t-32-22z" fill="#5b8fc7"/><ellipse cx="404" cy="222" rx="32" ry="6" fill="#f3dfb8"/><path d="M420 222l14-26" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/>';
+const LEMON = '<ellipse cx="440" cy="234" rx="13" ry="9" fill="#f2d12e" stroke="#c9a91c" stroke-width="1.5"/>';
+const BASKET = '<g><circle cx="478" cy="312" r="9" fill="#c62f26"/><circle cx="494" cy="308" r="9" fill="#d84a2b"/><circle cx="510" cy="312" r="9" fill="#c62f26"/><path d="M462 314h64l-8 36h-48z" fill="#b07a3e"/><path d="M466 326h56M470 338h48" stroke="#8a5a34" stroke-width="3"/><path d="M470 314q24-30 48 0" stroke="#8a5a34" stroke-width="4" fill="none"/></g>';
+
+const ROUNDS = {
+  r1:{label:"Runde 1 von 5", event:"smoke", organ:"nose", variant:"r1b", bad:"burn",
+    narr:"Snorre verziert am Tisch Plätzchen. Der Ofen ist hinter seinem Rücken." + STV,
+    says:"Hatschi! 🤧 Alles in Ordnung hier!",
+    q1:"Aus dem Ofen kommt Rauch. Snorre merkt es nicht. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Snorre schaut gerade nicht zum Ofen. Aber was ist bei Schnupfen verstopft?",
+    ok:"Genau! Snorre hat Schnupfen. Mit verstopfter Nase kann er nichts riechen. Wenn der Schnupfen weg ist, kann man meistens wieder riechen.",
+    steps:[
+      {q:"Was könnte jetzt passieren, weil Snorre nichts riechen kann?", opts:[
+        {t:"Snorre riecht den Rauch nicht. Die Plätzchen verbrennen. Es könnte sogar ein Feuer entstehen.", ok:true, fb:"Richtig. Unsere Nase warnt uns vor Rauch. Diese Warnung fehlt Snorre jetzt."},
+        {t:"Snorre kann die Plätzchen nicht mehr anfassen.", fb:"Anfassen und fühlen geht mit der Haut. Die funktioniert bei Snorre. Denk an seine Nase!"},
+        {t:"Snorre hört die Weihnachtsmusik nicht mehr.", fb:"Snorres Ohren funktionieren. Was merkt er mit verstopfter Nase nicht?"}]},
+      {q:"Der Rauch wird mehr! Was hilft Snorre jetzt?", opts:[
+        {t:"Der Rauchmelder an der Decke piept laut.", ok:true, fx:"alarm", say:"Oh! Der Rauchmelder piept!", fb:"Snorre hört das Piepen mit den Ohren. Die Ohren helfen, wenn die Nase nicht funktioniert."},
+        {t:"Snorre dreht sich um und schaut zum Ofen.", ok:true, say:"Oh! Da qualmt es ja!", fb:"Snorre sieht den Rauch mit den Augen. Die Augen helfen, wenn die Nase nicht funktioniert."},
+        {t:"Snorre schnuppert ganz fest in die Luft.", fb:"Oh nein, das Blech verbrennt! Snorres Nase ist verstopft. Schnuppern hilft ihm nicht. Er braucht einen anderen Sinn. Was hätte geholfen?"}]}]},
+  r2:{label:"Runde 2 von 5", event:"ring", organ:"ears", variant:"r2b", bad:"burn",
+    narr:"Snorres Schnupfen ist weg. Er knetet neuen Teig. Der Wecker soll ihm sagen, wann die Plätzchen fertig sind." + STV,
+    says:"Kneten, kneten, kneten …",
+    q1:"Der Wecker klingelt laut. Aber Snorre merkt es nicht. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit hört man einen Wecker?",
+    ok:"Genau! Snorre kann gerade nichts hören. Menschen, die nicht hören können, nennt man <b>gehörlos</b>. Man sagt auch: <b>taub</b>.",
+    steps:[
+      {q:"Was könnte jetzt passieren, weil Snorre nichts hören kann?", opts:[
+        {t:"Snorre merkt nicht, dass die Plätzchen fertig sind. Sie bleiben zu lange im Ofen und verbrennen.", ok:true, fb:"Richtig. Der Wecker warnt mit einem Ton. Diesen Ton bekommt Snorre nicht mit."},
+        {t:"Snorre kann nicht mehr riechen, wie lecker die Plätzchen sind.", fb:"Snorres Nase funktioniert heute. Was bekommt er ohne Hören nicht mit?"},
+        {t:"Snorre kann die Uhr am Wecker nicht mehr sehen.", fb:"Snorres Augen funktionieren. Er schaut nur gerade auf den Teig. Was passiert, wenn er das Klingeln nicht hört?"}]},
+      {q:"Was hilft Snorre, damit er merkt, wann die Plätzchen fertig sind?", opts:[
+        {t:"Ein Wecker mit Blinklicht.", ok:true, fx:"blink", say:"Oh! Das Licht blinkt. Fertig!", fb:"Snorre sieht das Licht mit den Augen. Wecker mit Licht gibt es wirklich, zum Beispiel für Menschen, die gehörlos sind."},
+        {t:"Ein Wecker, der in Snorres Tasche brummt und vibriert.", ok:true, fx:"buzz", say:"Brrr! Es brummt. Fertig!", fb:"Snorre spürt das Brummen mit der Haut. Auch solche Wecker gibt es wirklich."},
+        {t:"Ein noch lauterer Wecker.", fb:"Oh nein, das Blech verbrennt! Auch ganz lautes Klingeln hört Snorre nicht. Er braucht einen anderen Sinn. Was hätte geholfen?"}]}]},
+  r3:{label:"Runde 3 von 5", event:"none", organ:"eyes", variant:"r3b", bad:"spoil", props:JARS,
+    narr:"Snorre macht neuen Teig. Auf dem Tisch stehen zwei Dosen, die gleich aussehen: eine mit Zucker, eine mit Salz." + STV,
+    says:"Wo sind denn die Dosen? Ah, hier! Ich nehme einfach diese.",
+    q1:"Snorre sucht die Dosen mit den Händen. Er erkennt nicht, welche Dose welche ist. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit erkennt man, was auf einer Dose steht?",
+    ok:"Genau! Snorre kann gerade nichts sehen. Menschen, die nicht sehen können, nennt man <b>blind</b>.",
+    steps:[
+      {q:"Was könnte jetzt passieren, weil Snorre nichts sehen kann?", opts:[
+        {t:"Snorre nimmt vielleicht das Salz statt den Zucker. Dann werden die Plätzchen salzig.", ok:true, fb:"Richtig. Die Dosen sehen fast gleich aus. Ohne Sehen kann Snorre das Schild auf der Dose nicht lesen."},
+        {t:"Snorre kann den Zucker nicht mehr schmecken.", fb:"Schmecken geht mit der Zunge. Die funktioniert bei Snorre. Was kann er ohne Augen nicht erkennen?"},
+        {t:"Snorre kann den Teig nicht mehr riechen.", fb:"Snorres Nase funktioniert. Was kann er ohne Augen nicht erkennen?"}]},
+      {q:"Was hilft Snorre, die richtige Dose zu finden?", opts:[
+        {t:"Auf der Zuckerdose sind kleine Punkte, die man fühlen kann. Snorre ertastet sie mit den Fingern.", ok:true, fx:"dots", say:"Ich fühle die Punkte. Das ist der Zucker!", fb:"Snorre fühlt die Punkte mit der Haut. Eine Schrift aus fühlbaren Punkten gibt es wirklich: die <b>Blindenschrift</b>."},
+        {t:"Snorre probiert eine Prise aus der Dose.", ok:true, fx:"tool:🥄", say:"Süß! Das ist der Zucker.", fb:"Snorre schmeckt mit der Zunge, dass es süß ist. So erkennt er den Zucker."},
+        {t:"Snorre schaut ganz genau auf die Dosen.", fb:"Oh nein, die Plätzchen sind salzig! Snorre kann gerade nicht sehen. Auch genaues Hinschauen hilft ihm nicht. Was hätte geholfen?"}]}]},
+  r4:{label:"Runde 4 von 5", event:"none", organ:"mouth", variant:"r4b", bad:"spoil", props:BOWL,
+    narr:"Snorre rührt Teig für Zimtplätzchen. Er probiert ein kleines bisschen davon." + STV,
+    says:"Mmh … ist da schon Zucker drin? Keine Ahnung!",
+    q1:"Snorre probiert den Teig. Aber er merkt nicht, ob er süß ist. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit merkt man, ob etwas süß ist?",
+    ok:"Genau! Mit der Zunge schmecken wir zum Beispiel süß, salzig und sauer. Das kann Snorre gerade nicht.",
+    steps:[
+      {q:"Was könnte jetzt passieren, weil Snorre nichts schmecken kann?", opts:[
+        {t:"Snorre merkt nicht, ob genug Zucker im Teig ist. Die Plätzchen schmecken dann vielleicht nach nichts.", ok:true, fb:"Richtig. Beim Backen probiert man oft, ob alles gut schmeckt. Das kann Snorre gerade nicht."},
+        {t:"Snorre sieht nicht, wie viel Teig in der Schüssel ist.", fb:"Snorres Augen funktionieren. Was merkt er ohne Schmecken nicht?"},
+        {t:"Snorre hört nicht, wie der Löffel in der Schüssel klappert.", fb:"Snorres Ohren funktionieren. Was merkt er ohne Schmecken nicht?"}]},
+      {q:"Was hilft Snorre, damit die Plätzchen trotzdem gut werden?", opts:[
+        {t:"Snorre liest das Rezept und wiegt den Zucker genau ab.", ok:true, fx:"tool:📖", say:"Im Rezept steht, wie viel Zucker hinein muss.", fb:"Snorre liest das Rezept mit den Augen. So kommt genau die richtige Menge Zucker hinein."},
+        {t:"Snorre riecht am Teig, ob genug Zimt drin ist.", ok:true, say:"Mmh, das riecht nach Zimt!", fb:"Snorre riecht den Zimt mit der Nase. Auch die Nase hilft beim Abschmecken."},
+        {t:"Snorre probiert einfach einen ganz großen Löffel.", fb:"Oh nein, die Plätzchen schmecken nach nichts! Auch ein großer Löffel hilft nicht, wenn man nichts schmecken kann. Was hätte geholfen?"}]}]},
+  r5:{label:"Runde 5 von 5", event:"hot", organ:"hand", variant:"r5b", bad:"drop",
+    narr:"Die Plätzchen sind fertig. Snorre will das Blech aus dem Ofen holen." + STV,
+    says:"Das Blech ist doch gar nicht heiß. Ich nehme es einfach so!",
+    q1:"Das Blech ist sehr heiß. Aber Snorre spürt das nicht. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit fühlt man, ob etwas heiß ist?",
+    ok:"Genau! Mit der Haut fühlen wir, ob etwas weich, hart, warm oder heiß ist. Das kann Snorre gerade nicht.",
+    steps:[
+      {q:"Was könnte jetzt passieren, weil Snorre nichts fühlen kann?", opts:[
+        {t:"Snorre fasst das heiße Blech an und verbrennt sich die Finger.", ok:true, fb:"Richtig. Die Haut warnt uns, wenn etwas zu heiß ist. Dann ziehen wir die Hand schnell weg. Diese Warnung fehlt Snorre."},
+        {t:"Snorre sieht die Plätzchen nicht.", fb:"Snorres Augen funktionieren. Was merkt er ohne Fühlen nicht?"},
+        {t:"Snorre hört den Ofen nicht.", fb:"Snorres Ohren funktionieren. Was merkt er ohne Fühlen nicht?"}]},
+      {q:"Was hilft Snorre jetzt?", opts:[
+        {t:"Snorre zieht Topfhandschuhe an, wie immer beim Ofen.", ok:true, fx:"tool:🧤", say:"Erst die Topfhandschuhe!", fb:"Mit Topfhandschuhen sind Snorres Hände geschützt, auch wenn er die Hitze nicht spürt. Topfhandschuhe sind für alle beim Backen wichtig."},
+        {t:"Snorre sieht die rote Lampe am Ofen: Achtung, heiß!", ok:true, fx:"lamp", say:"Die Lampe leuchtet. Ich nehme Topfhandschuhe!", fb:"Snorre sieht mit den Augen, dass der Ofen heiß ist. Dann nimmt er Topfhandschuhe."},
+        {t:"Snorre tippt das Blech kurz mit dem Finger an.", fb:"Aua, das war knapp! Das Blech fällt herunter. Snorre spürt die Hitze nicht. Antippen hilft ihm nicht. Was hätte geholfen?"}]}]},
+  /* Wiederholungsrunden (abgewandelt) */
+  r1b:{label:"Noch einmal üben", event:"smoke", organ:"nose", bad:"burn",
+    narr:"Snorre backt Lebkuchen. Er holt kurz Geschenkpapier aus dem Nebenraum." + STV,
+    says:"Hatschi! 🤧 So, das Papier ist da.",
+    q1:"Snorre kommt zurück. Vom Rauch merkt er nichts. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Denk an den Schnupfen!", ok:"Richtig! Snorre hat wieder Schnupfen und kann nichts riechen.",
+    steps:[
+      {q:"Was ist jetzt gefährlich?", opts:[
+        {t:"Snorre bemerkt den Rauch nicht. Die Lebkuchen verbrennen.", ok:true, fb:"Genau. Ohne Riechen fehlt die Warnung vor Rauch."},
+        {t:"Snorre kann den Teig nicht mehr kneten.", fb:"Kneten geht mit den Händen. Das kann Snorre. Denk an seine Nase!"},
+        {t:"Snorre hört den Ofen nicht.", fb:"Snorres Ohren funktionieren. Welcher Sinn fehlt ihm?"}]},
+      {q:"Was hilft Snorre jetzt?", opts:[
+        {t:"Der Rauchmelder piept.", ok:true, fx:"alarm", say:"Der Rauchmelder piept!", fb:"Snorre hört das Piepen mit den Ohren."},
+        {t:"Snorre schaut durch die Ofenscheibe.", ok:true, say:"Oh! Da qualmt es ja!", fb:"Snorre sieht den Rauch mit den Augen."},
+        {t:"Snorre hält seine Nase ganz nah an den Ofen.", fb:"Oh nein, das Blech verbrennt! Die Nase ist verstopft, das hilft nicht. Und ganz nah am heißen Ofen kann man sich verbrennen. Was hätte geholfen?"}]}]},
+  r2b:{label:"Noch einmal üben", event:"ring", organ:"ears", bad:"burn",
+    narr:"Snorre backt Zimtsterne und stellt den Wecker. Dann räumt er den Tisch auf." + STV,
+    says:"Aufräumen, aufräumen …",
+    q1:"Der Wecker klingelt. Snorre reagiert nicht. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit hört man einen Wecker?", ok:"Richtig! Snorre kann gerade nicht hören. Das nennt man gehörlos oder taub.",
+    steps:[
+      {q:"Was könnte jetzt passieren?", opts:[
+        {t:"Die Zimtsterne bleiben zu lange im Ofen.", ok:true, fb:"Genau. Snorre bekommt das Klingeln nicht mit."},
+        {t:"Snorre sieht die Zimtsterne nicht.", fb:"Snorres Augen funktionieren. Was bekommt er ohne Hören nicht mit?"},
+        {t:"Snorre kann die Zimtsterne nicht schmecken.", fb:"Schmecken kann Snorre. Welcher Sinn fehlt ihm?"}]},
+      {q:"Was hilft Snorre jetzt?", opts:[
+        {t:"Snorre schaut immer wieder auf die Uhr.", ok:true, say:"Oh, schon so spät! Die Sterne sind fertig.", fb:"Snorre sieht mit den Augen, wann die Zeit um ist."},
+        {t:"Ein Wecker mit Blinklicht.", ok:true, fx:"blink", say:"Das Licht blinkt. Fertig!", fb:"Snorre sieht das Licht mit den Augen."},
+        {t:"Snorre stellt den Wecker direkt neben sein Ohr.", fb:"Oh nein, das Blech verbrennt! Auch ganz nah hört Snorre den Wecker nicht. Was hätte geholfen?"}]}]},
+  r3b:{label:"Noch einmal üben", event:"none", organ:"eyes", bad:"drop", props:BASKET,
+    act:"Jetzt du: Tippe auf den Ofen, damit Snorre das Blech sicher hineinschiebt!",
+    narr:"Snorre trägt ein Blech mit Plätzchen zum Ofen. Auf dem Boden steht ein Korb mit Äpfeln." + STV,
+    says:"Schnell zum Ofen!",
+    q1:"Snorre läuft direkt auf den Korb zu. Er bemerkt ihn nicht. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit sieht man einen Korb?", ok:"Richtig! Snorre kann gerade nicht sehen. Das nennt man blind.",
+    steps:[
+      {q:"Was könnte jetzt passieren?", opts:[
+        {t:"Snorre stolpert über den Korb. Das Blech fällt herunter.", ok:true, fb:"Genau. Ohne Sehen bemerkt Snorre den Korb nicht."},
+        {t:"Snorre riecht die Äpfel nicht.", fb:"Snorres Nase funktioniert. Was bemerkt er ohne Augen nicht?"},
+        {t:"Snorre hört den Korb nicht.", fb:"Ein Korb macht kein Geräusch. Was bemerkt Snorre ohne Augen nicht?"}]},
+      {q:"Was hilft Snorre jetzt?", opts:[
+        {t:"Snorre tastet mit einem langen Stock den Boden vor sich ab.", ok:true, fx:"tool:🦯", say:"Mit dem Stock spüre ich den Korb.", fb:"Snorre spürt den Korb über den Stock. So einen Stock gibt es wirklich: den <b>Langstock</b> für blinde Menschen."},
+        {t:"Jemand ruft: „Vorsicht, da steht ein Korb!“", ok:true, say:"Danke, dass du mich warnst!", fb:"Snorre hört die Warnung mit den Ohren und geht um den Korb herum."},
+        {t:"Snorre läuft ganz schnell, dann ist er gleich da.", fb:"Aua! Snorre stolpert und das Blech fällt herunter. Schnell laufen hilft nicht, wenn man nichts sieht. Was hätte geholfen?"}]}]},
+  r4b:{label:"Noch einmal üben", event:"none", organ:"mouth", bad:"spoil", props:BOWL + LEMON,
+    narr:"Snorre rührt Zuckerguss mit Zitrone an. Er probiert einen Tropfen." + STV,
+    says:"Hm … ist da genug Zitrone drin?",
+    q1:"Snorre probiert, aber er merkt nicht, ob der Guss sauer ist. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit merkt man, ob etwas sauer ist?", ok:"Richtig! Snorre kann gerade nichts schmecken.",
+    steps:[
+      {q:"Was könnte jetzt passieren?", opts:[
+        {t:"Der Zuckerguss schmeckt nicht so, wie er soll.", ok:true, fb:"Genau. Snorre kann nicht prüfen, ob die Menge stimmt."},
+        {t:"Snorre sieht die Zitrone nicht.", fb:"Snorres Augen funktionieren. Was merkt er ohne Schmecken nicht?"},
+        {t:"Snorre kann den Löffel nicht halten.", fb:"Halten kann Snorre. Was merkt er ohne Schmecken nicht?"}]},
+      {q:"Was hilft Snorre jetzt?", opts:[
+        {t:"Snorre misst den Zitronensaft genau nach dem Rezept ab.", ok:true, fx:"tool:📖", say:"Genau so viel, wie im Rezept steht.", fb:"Snorre liest das Rezept mit den Augen."},
+        {t:"Snorre riecht an der Schüssel.", ok:true, say:"Mmh, das riecht nach Zitrone!", fb:"Snorre riecht die Zitrone mit der Nase."},
+        {t:"Snorre probiert noch einen ganz großen Löffel.", fb:"Oh nein, der Guss schmeckt nicht! Ein großer Löffel hilft nicht, wenn man nichts schmecken kann. Was hätte geholfen?"}]}]},
+  r5b:{label:"Noch einmal üben", event:"hot", organ:"hand", bad:"drop", trayOut:true,
+    act:"Jetzt du: Tippe auf das Blech, damit Snorre die Plätzchen sicher herunternimmt!",
+    narr:"Snorre hat das Blech gerade mit Topfhandschuhen aus dem Ofen geholt. Jetzt will er ein Plätzchen mit den Fingern vom Blech nehmen." + STV,
+    says:"Die sind bestimmt schon kalt!",
+    q1:"Das Blech ist noch heiß. Snorre spürt das nicht. Welches Körperteil funktioniert bei ihm gerade nicht?",
+    hint:"Womit fühlt man, ob etwas heiß ist?", ok:"Richtig! Snorre kann gerade nicht fühlen, ob etwas heiß ist.",
+    steps:[
+      {q:"Was könnte jetzt passieren?", opts:[
+        {t:"Snorre fasst das heiße Blech an und verbrennt sich fast.", ok:true, fb:"Genau. Ohne Fühlen fehlt die Warnung vor Hitze."},
+        {t:"Snorre riecht die Plätzchen nicht.", fb:"Snorres Nase funktioniert. Was merkt er ohne Fühlen nicht?"},
+        {t:"Snorre hört die Plätzchen nicht.", fb:"Plätzchen machen kein Geräusch. Was merkt Snorre ohne Fühlen nicht?"}]},
+      {q:"Was hilft Snorre jetzt?", opts:[
+        {t:"Snorre sieht, dass es noch dampft. Er wartet, bis alles abgekühlt ist.", ok:true, say:"Da dampft es noch. Ich warte lieber.", fb:"Snorre sieht den Dampf mit den Augen und wartet."},
+        {t:"Snorre nimmt die Plätzchen mit einem Pfannenwender vom Blech.", ok:true, say:"Mit dem Pfannenwender geht's!", fb:"So berührt Snorre das heiße Blech nicht mit den Fingern."},
+        {t:"Snorre tippt das Blech kurz an, um es zu prüfen.", fb:"Aua, das war knapp! Das Blech fällt herunter. Antippen hilft nicht, wenn man die Hitze nicht spürt. Was hätte geholfen?"}]}]}
+};
+const MAX_REPEATS = 2;
+
+/* ---------- Hilfsfunktionen ---------- */
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let queue, qi, round, stepIdx, hadError, decided, results, repeats, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const cls = (id, c, on) => $(id).classList.toggle(c, on);
+
+/* Szene ausschmücken */
+$("snorre").innerHTML = SNORRE;
+$("hero").innerHTML = SNORRE;
+{
+  let g = "", f = "";
+  const cols = ["#e8a923","#c62f26","#3f9a68","#5b8fc7"];
+  for (let i = 0; i < 8; i++){
+    const x = i * 100;
+    g += `<path d="M${x} 16Q${x+50} 44 ${x+100} 16" stroke="#2f6b4c" stroke-width="5" fill="none"/>`;
+    [25,50,75].forEach((d,k) => {
+      const t = d/100, y = 16 + 2*t*(1-t)*28;
+      g += `<circle class="bulb" style="animation-delay:${((i*3+k)%5)*.45}s" cx="${x+d}" cy="${y+6}" r="5.5" fill="${cols[(i*3+k)%4]}"/>`;
+    });
+  }
+  $("garland").innerHTML = g;
+  for (let i = 0; i < 14; i++){
+    f += `<circle class="flake" style="animation-delay:-${(i*0.43).toFixed(2)}s;animation-duration:${5+i%4}s" cx="${52+i*9.5}" cy="${130 + (i%3)*8}" r="${1.4 + (i%3)*.6}" fill="#fff"/>`;
+  }
+  $("flakes").innerHTML = f;
+}
+
+/* ---------- Ton (optional, offline erzeugt) ---------- */
+let ac = null, soundOn = false;
+function tone(freq, dur, type, vol, when){
+  if (!soundOn || !ac) return;
+  const t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || .08, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .03);
+}
+const SFX = {
+  ok(){ tone(660,.15); tone(880,.25,"sine",.08,.12); },
+  bad(){ tone(196,.35,"triangle",.1); },
+  piep(){ for (let i = 0; i < 4; i++) tone(1760,.12,"square",.025,i*.28); },
+  ring(){ for (let i = 0; i < 10; i++) tone(i%2 ? 1300 : 1100,.07,"square",.025,i*.08); },
+  win(){ [523,659,784,1047].forEach((f,i) => tone(f,.22,"sine",.08,i*.11)); }
+};
+$("soundBtn").addEventListener("click", () => {
+  soundOn = !soundOn;
+  try { if (soundOn && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state === "suspended") ac.resume(); } catch(e){ soundOn = false; }
+  $("soundBtn").setAttribute("aria-pressed", soundOn);
+  $("soundBtn").textContent = soundOn ? "🔊 Ton an" : "🔇 Ton aus";
+  if (soundOn) SFX.ok();
+});
+
+/* ---------- Vorlesen ---------- */
+const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+if (canSpeak) $("readBtn").classList.remove("hidden");
+const clean = s => (s || "").replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, "").replace(/\s+/g, " ").trim();
+function speak(text){
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean(text));
+    u.lang = "de-DE"; u.rate = .9;
+    const v = speechSynthesis.getVoices().find(v => (v.lang || "").toLowerCase().startsWith("de"));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+$("readBtn").addEventListener("click", () => {
+  const parts = [$("narr").textContent];
+  if (!$("qwrap").classList.contains("hidden")){
+    parts.push($("question").textContent);
+    if (!$("organUI").classList.contains("hidden")) parts.push($("organHint").textContent);
+    document.querySelectorAll("#options .opt:not(:disabled), #senses .opt:not(:disabled)").forEach((b,i) => parts.push("Antwort " + (i+1) + ": " + b.textContent + "."));
+    if ($("feedback").className) parts.push($("feedback").textContent);
+  }
+  speak(parts.join(" "));
+});
+
+/* ---------- Ablauf ---------- */
+function say(t){ $("speech").textContent = t || ""; cls("speech","on",!!t); }
+
+function renderTray(){
+  const pending = queue.length - results.length;
+  $("tray").innerHTML = results.map(r => `<span class="slot ${r ? "ok" : "lost"}" title="${r ? "gerettet" : "verloren"}"></span>`).join("") +
+    '<span class="slot"></span>'.repeat(Math.max(0, pending));
+}
+
+function resetScene(){
+  timers.forEach(clearTimeout); timers = [];
+  $("oven").setAttribute("class",""); $("det").setAttribute("class",""); $("clock").setAttribute("class","");
+  $("snorre").setAttribute("class",""); $("trayIn").setAttribute("class","tray"); $("trayOut").setAttribute("class","tray");
+  $("smoke").className = "ov"; $("sfxDet").className = "ov sfx"; $("sfxClock").className = "ov sfx";
+  $("badge").className = "ov"; $("badge").innerHTML = "";
+  $("tool").className = "ov"; $("tool").textContent = "";
+  $("pointer").className = "ov"; $("ovenBtn").className = ""; $("sparkle").innerHTML = "";
+  $("props").innerHTML = ""; say("");
+}
+
+function startGame(){
+  queue = ["r1","r2","r3","r4","r5"]; qi = 0; results = []; repeats = 0;
+  $("overlay").classList.add("hidden");
+  startRound();
+}
+
+function startRound(){
+  round = ROUNDS[queue[qi]]; stepIdx = 0; hadError = false; decided = false;
+  if (canSpeak) speechSynthesis.cancel();
+  resetScene(); renderTray();
+  $("label").textContent = round.label;
+  $("narr").innerHTML = round.narr;
+  $("qwrap").classList.add("hidden");
+  if (round.props) $("props").innerHTML = round.props;
+  if (round.trayOut){ $("oven").classList.add("out"); $("trayOut").classList.add("on"); }
+  later(() => {
+    if (round.event === "smoke"){ $("smoke").classList.add("smoking"); }
+    if (round.event === "ring"){ $("clock").classList.add("ringing"); $("sfxClock").classList.add("on"); SFX.ring(); }
+    if (round.event === "hot"){ $("oven").classList.add("hot"); $("smoke").classList.add("hot"); }
+  }, 700);
+  later(() => say(round.says), 1400);
+  later(() => { $("qwrap").classList.remove("hidden"); showOrganStep(); }, 2600);
+}
+
+/* Frage 1: Körperteil antippen, dann Sinn wählen */
+let organDone;
+function showOrganStep(){
+  organDone = false;
+  $("step").textContent = "Frage 1 von 3";
+  $("question").textContent = round.q1;
+  $("organHint").textContent = "Tippe bei Snorre auf das Körperteil.";
+  $("senses").innerHTML = "";
+  $("options").innerHTML = "";
+  $("feedback").className = ""; $("feedback").innerHTML = "";
+  $("next").classList.add("hidden");
+  $("organUI").classList.remove("hidden");
+  $("portrait").innerHTML = `<svg viewBox="10 78 180 150" role="group" aria-label="Snorre">${SNORRE}` +
+    ZONES.map(([o,x,y,r]) => `<circle class="zone" data-o="${o}" cx="${x}" cy="${y}" r="${r}" tabindex="0" role="button" aria-label="${ORG[o].name}"/>`).join("") + `</svg>`;
+  document.querySelectorAll(".zone").forEach(z => {
+    const go = () => tapOrgan(z.dataset.o);
+    z.addEventListener("click", go);
+    z.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+}
+
+function markZones(o, c){
+  document.querySelectorAll(`.zone[data-o="${o}"]`).forEach(z => z.classList.add(c));
+}
+
+function tapOrgan(o){
+  if (organDone) return;
+  const fb = $("feedback"), info = ORG[o];
+  if (o === round.organ){
+    organDone = true; SFX.ok();
+    document.querySelectorAll(".zone.wrong").forEach(z => z.classList.remove("wrong"));
+    markZones(o, "right");
+    const z = ZONES.find(zz => zz[0] === o);
+    $("portrait").querySelector("svg").insertAdjacentHTML("beforeend", `<text class="zlabel" x="${z[1]}" y="${z[2] + z[3] + 12}" text-anchor="middle">${info.name}</text>`);
+    $("organHint").textContent = "Richtig: " + (info.pl ? "die " : "die ") + info.name + ". Welcher Sinn gehört zu " + info.dat + "?";
+    fb.className = ""; fb.innerHTML = "";
+    $("senses").innerHTML = "";
+    shuffle(Object.keys(ORG)).forEach(k => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.textContent = ORG[k].sense;
+      b.addEventListener("click", () => tapSense(k, b));
+      $("senses").appendChild(b);
+    });
+  } else {
+    hadError = true; SFX.bad();
+    markZones(o, "wrong");
+    fb.className = "bad";
+    fb.innerHTML = "Snorres " + info.name + (info.pl ? " funktionieren" : " funktioniert") + ". " + round.hint;
+  }
+}
+
+function tapSense(k, btn){
+  const fb = $("feedback"), org = ORG[round.organ];
+  if (k === round.organ){
+    SFX.ok();
+    btn.classList.add("right");
+    document.querySelectorAll("#senses .opt").forEach(b => b.disabled = true);
+    $("badge").innerHTML = "<span>" + org.icon + "</span>"; $("badge").classList.add("on");
+    $("snorre").classList.add("worried");
+    fb.className = "ok"; fb.innerHTML = round.ok;
+    $("next").classList.remove("hidden"); $("next").focus();
+  } else {
+    hadError = true; SFX.bad();
+    btn.classList.add("wrong"); btn.disabled = true;
+    fb.className = "bad";
+    fb.innerHTML = "Mit " + org.dat + " kann man nicht " + ORG[k].sense.replace(" (Tasten)","").toLowerCase() + ". Mit " + org.dat + " " + org.verb + ".";
+  }
+}
+
+/* Fragen 2 und 3: Auswahl */
+function showStep(){
+  const st = round.steps[stepIdx - 1];
+  $("organUI").classList.add("hidden");
+  $("step").textContent = "Frage " + (stepIdx + 1) + " von 3";
+  $("question").textContent = st.q;
+  $("feedback").className = ""; $("feedback").innerHTML = "";
+  $("next").classList.add("hidden");
+  const box = $("options"); box.innerHTML = "";
+  shuffle(st.opts).forEach(o => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = o.t;
+    b.addEventListener("click", () => choose(o, b));
+    box.appendChild(b);
+  });
+}
+
+function choose(o, btn){
+  const fb = $("feedback");
+  if (o.ok){
+    SFX.ok();
+    btn.classList.add("right");
+    document.querySelectorAll("#options .opt").forEach(b => b.disabled = true);
+    if (stepIdx === 2){
+      if (!decided){
+        decided = true;
+        help(o, true);
+        fb.className = "ok"; fb.innerHTML = o.fb;
+        later(() => askAction(), 900);
+        return;
+      }
+      help(o, false);
+      fb.className = "ok"; fb.innerHTML = "<b>So hätte es geklappt:</b> " + o.fb;
+    } else {
+      fb.className = "ok"; fb.innerHTML = o.fb;
+    }
+    $("next").classList.remove("hidden"); $("next").focus();
+  } else {
+    SFX.bad();
+    btn.classList.add("wrong"); btn.disabled = true; hadError = true;
+    if (stepIdx === 2 && !decided){ decided = true; results.push(false); renderTray(); fail(); }
+    fb.className = "bad"; fb.innerHTML = o.fb;
+  }
+}
+
+function askAction(){
+  const fb = $("feedback");
+  fb.innerHTML += "<br><br>👉 " + (round.act || OVEN_ACT);
+  fb.className = "act";
+  $("oven").classList.add("tapme");
+  $("pointer").classList.add("on");
+  $("ovenBtn").classList.add("on");
+  $("ovenBtn").focus();
+}
+
+$("ovenBtn").addEventListener("click", () => {
+  $("ovenBtn").className = ""; $("pointer").className = "ov"; $("oven").classList.remove("tapme");
+  rescue();
+  results.push(true); renderTray();
+  const fb = $("feedback");
+  fb.className = "ok"; fb.innerHTML = "<b>Gerettet!</b> Die Plätzchen kommen auf den Weihnachtsmarkt. 🎄";
+  $("next").classList.remove("hidden"); $("next").focus();
+});
+
+function fail(){
+  $("clock").classList.remove("ringing"); $("sfxClock").classList.remove("on");
+  if (round.bad === "burn"){ $("trayIn").classList.add("burnt"); $("smoke").className = "ov burnt"; say("Oh nein! Die Plätzchen sind schwarz!"); }
+  if (round.bad === "spoil"){ $("oven").classList.add("out"); $("trayOut").classList.add("on","spoiled"); say("Bäh! Die schmecken nicht."); }
+  if (round.bad === "drop"){ $("oven").classList.add("out"); $("trayOut").classList.add("on"); $("smoke").className = "ov"; later(() => $("trayOut").classList.add("dropped"), 500); say("Aua! Das war knapp!"); }
+}
+
+function rescue(){
+  SFX.win();
+  $("oven").classList.remove("hot","lampblink"); $("oven").classList.add("out");
+  $("smoke").className = "ov";
+  $("clock").setAttribute("class",""); $("sfxClock").classList.remove("on");
+  $("det").setAttribute("class",""); $("sfxDet").classList.remove("on");
+  $("snorre").setAttribute("class","");
+  $("trayOut").setAttribute("class","tray on gold");
+  say("Juhu! Danke für deine Hilfe!");
+  let s = "";
+  for (let i = 0; i < 10; i++){
+    const a = i / 10 * Math.PI * 2, d = 60 + (i % 3) * 25;
+    s += `<b style="--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d)}px">✦</b>`;
+  }
+  $("sparkle").innerHTML = s;
+}
+
+function help(o, save){
+  const fx = o.fx || "";
+  if (fx === "alarm"){ $("det").setAttribute("class","alarm"); $("sfxDet").classList.add("on"); SFX.piep(); }
+  if (fx === "blink"){ $("clock").setAttribute("class","blinking"); $("sfxClock").classList.remove("on"); }
+  if (fx === "buzz") $("snorre").classList.add("buzz");
+  if (fx === "lamp") $("oven").classList.add("lampblink");
+  if (fx === "dots"){ const j = $("jarA"); if (j) j.classList.add("dots"); }
+  if (fx.startsWith("tool:")){ $("tool").textContent = fx.slice(5); $("tool").classList.add("on"); }
+  say(save ? o.say : "So hätte es geklappt!");
+  if (!save) later(() => { $("det").setAttribute("class",""); $("sfxDet").classList.remove("on"); $("clock").setAttribute("class",""); $("snorre").classList.remove("buzz"); $("oven").classList.remove("lampblink"); }, 2500);
+}
+
+function next(){
+  if (canSpeak) speechSynthesis.cancel();
+  stepIdx++;
+  if (stepIdx < 3) { showStep(); return; }
+  if (round.variant && hadError && repeats < MAX_REPEATS){ queue.push(round.variant); repeats++; }
+  qi++;
+  if (qi < queue.length) startRound(); else endGame();
+}
+
+function marketSVG(n){
+  let c = "";
+  for (let i = 0; i < n; i++){
+    const x = 150 + (i % 4) * 34, y = 152 - Math.floor(i / 4) * 22;
+    c += `<use href="#${i % 2 ? "star" : "ck"}" x="${x}" y="${y}"/>`;
+  }
+  let stripes = "";
+  for (let i = 0; i < 8; i++) stripes += `<path d="M${80 + i*30} 60h30l-4 26h-30z" fill="${i % 2 ? "#fff" : "#c62f26"}"/>`;
+  return `<svg class="market" viewBox="0 0 400 210" aria-hidden="true">
+    <rect width="400" height="210" rx="16" fill="#1b2d55"/>
+    <circle cx="340" cy="40" r="18" fill="#fff6d0"/>
+    <rect y="176" width="400" height="34" fill="#f4f1ea"/>
+    <rect x="86" y="86" width="10" height="90" fill="#8a5a34"/><rect x="304" y="86" width="10" height="90" fill="#8a5a34"/>
+    ${stripes}
+    <rect x="70" y="160" width="260" height="22" rx="4" fill="#b77a47"/>
+    <rect x="80" y="182" width="240" height="20" fill="#9c6639"/>
+    <text x="200" y="110" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="16" fill="#fff8ec">Snorres Plätzchen</text>
+    <g transform="translate(250,82) scale(.42)">${SNORRE}</g>
+    <g class="tray">${c}</g>
+  </svg>`;
+}
+
+function endGame(){
+  resetScene(); renderTray();
+  const n = results.filter(Boolean).length;
+  $("card").innerHTML = marketSVG(n) +
+    '<h2>Geschafft!</h2>' +
+    "<p><b>" + n + " von " + results.length + " Blechen</b> kommen auf den Weihnachtsmarkt.</p>" +
+    "<h3>Das hast du herausgefunden</h3><ul>" +
+    "<li>👁️ Mit den <b>Augen</b> sehen wir. Wer nicht sehen kann, ist <b>blind</b>.</li>" +
+    "<li>👂 Mit den <b>Ohren</b> hören wir. Wer nicht hören kann, ist <b>gehörlos</b> (taub).</li>" +
+    "<li>👃 Mit der <b>Nase</b> riechen wir. Sie warnt uns zum Beispiel vor Rauch.</li>" +
+    "<li>👅 Mit der <b>Zunge</b> schmecken wir, zum Beispiel süß, salzig und sauer.</li>" +
+    "<li>✋ Mit der <b>Haut</b> fühlen wir. Sie warnt uns zum Beispiel vor Hitze.</li>" +
+    "<li>💡 Fehlt ein Sinn, können andere Sinne helfen.</li></ul>" +
+    "<h3>Das hilft Menschen im Alltag</h3><ul>" +
+    "<li>🦯 Wer <b>blind</b> ist, nutzt zum Beispiel einen Langstock, die Blindenschrift oder einen Blindenführhund.</li>" +
+    "<li>🤟 Wer <b>gehörlos</b> ist, nutzt zum Beispiel die Gebärdensprache oder Klingeln und Wecker mit Licht.</li>" +
+    "<li>🔔 Ein <b>Rauchmelder</b> warnt alle Menschen vor Rauch, auch wenn sie ihn nicht riechen.</li></ul>" +
+    '<button class="btn" id="againBtn">Noch einmal spielen</button>';
+  $("overlay").classList.remove("hidden");
+  SFX.win();
+  $("againBtn").addEventListener("click", startGame);
+}
+
+$("startBtn").addEventListener("click", startGame);
+$("next").addEventListener("click", next);
+}
+</script>
+</body>
+</html>
